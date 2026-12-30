@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="config_uri_access_allow_list" translatable="false">
+        <item>com.android.systemui</item>
+        <item>com.android.settings</item>
+        <item>com.android.bluetooth</item>
+        <item>com.google.android.bluetooth</item>
+        <item>com.google.android.gms</item>
+        <item>com.android.settings.intelligence</item>
+        <item>com.google.android.settings.intelligence</item>
+    </string-array>
+</resources>

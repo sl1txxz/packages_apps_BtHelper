@@ -1,0 +1,6 @@
+{
+  "name": "BtHelper LSPosed",
+  "description": "LSPosed module (libxposed API 101+) adding AirPods battery levels, charging icons, listening mode controls, and ear detection to AOSP Settings on Android 14-16.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

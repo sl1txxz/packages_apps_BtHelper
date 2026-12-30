@@ -1,49 +1,39 @@
-# Bluetooth Devices Helper
+# BtHelper LSPosed
 
-Bluetooth Devices Helper, also known as BtHelper, is an application<br>
-that enhances the functionality of Bluetooth devices by providing features<br>
-such as battery level display and device icons on Android Open Source Project (AOSP).<br>
-These features are not currently supported by AOSP.<br>
+**BtHelper LSPosed** is an **LSPosed** (`libxposed` API 101+) module that brings Apple AirPods battery levels, charging icons, listening mode controls (**Off**, **Noise Cancellation**, **Transparency**, **Adaptive**), and automatic ear detection / **OnePod** mode directly into the native **Android Settings Bluetooth details page** on Android 14–16 AOSP, LineageOS, and custom ROMs—no ROM source patches required.
 
-## Project Status
+## Features
 
-Only Apple AirPods series are supported by this project.<br>
+- **Pure LSPosed Packaging**: Uses modern `libxposed` API 101+ (`XposedModule`, interceptor-chain hooks, `META-INF/xposed` descriptors) with protective exception isolation.
+- **Dual Settings Integration**:
+  - Hooks `BluetoothDevice.getMetadata(int)` and SettingsLib icon/battery lookups in `com.android.settings` and `com.android.bluetooth`.
+  - Exposes a native platform `SliceProvider` (`content://com.android.bluetooth.bthelper.sliceprovider/bthelper`) for listening mode cycling, ear detection, and OnePod mode directly on the Bluetooth details screen.
+- **All 11 AirPods Models Supported**: AirPods (1st, 2nd, 3rd gen), AirPods 4, AirPods 4 (ANC), AirPods Pro (1st, 2nd, 2nd USB-C, 3rd gen), and AirPods Max (Lightning & USB-C) with bundled renders and color variants.
+- **Live Diagnostics & Packet Inspector**: View real-time hook attachment status across target processes, filter captured **BLE Proximity**, **AACP L2CAP**, **Metadata**, and **Hook** events, inspect raw hex frames in monospace, and copy hex payloads.
 
-## Requirements
+## Required LSPosed Scope
 
-This project depends on AOSP components.<br>
-You need to add these commits to corresponding repositories.
+Enable **BtHelper LSPosed** in LSPosed Manager (`libxposed` API 101+) and check:
 
-* packages/modules/Bluetooth:
-  * [l2cap: Use basic mode for edge case devices](https://github.com/TheParasiteProject/packages_modules_Bluetooth/commit/15355234accd0bb1a90c09fa61b8de6f5ec1f292)
-* vendor repository (e.g. vendor/aosp): [vendor: config: common: Build BtHelper](https://github.com/TheParasiteProject/vendor_aosp/commit/424bca6b12a9f1d5fd56374ba6ae4310ea98cde3)
+- `com.android.settings`
+- `com.android.bluetooth`
 
-After that clone this repo:<br>
+## Installation
+
+1. Install the **BtHelper LSPosed** APK.
+2. Open **LSPosed Manager**, enable **BtHelper LSPosed**, and check `com.android.settings` and `com.android.bluetooth`.
+3. Reboot (or restart Settings and Bluetooth).
+
+## Building
+
 ```bash
-git clone https://github.com/TheParasiteProject/packages_apps_BtHelper packages/apps/BtHelper
+./gradlew :app:assembleDebug
 ```
 
-Finally, build your AOSP.<br>
-BtHelper will be installed as system application.
+The APK is output to `app/build/outputs/apk/debug/app-debug.apk`.
 
-## Acknowledgements
+## License & Acknowledgements
 
-We would like to express our gratitude to the following projects:
-* [OpenPods](https://github.com/adolfintel/OpenPods): Code base of this project.
-* [CAPod](https://github.com/d4rken-org/capod): Media play/pause, OnePod mode, and many other functionalities.
-* [xingrz](https://github.com/xingrz): Android System Settings integration.
-* [LibrePods](https://github.com/kavishdevar/librepods): Advanced AirPods support with in-depth researches.
-
-## Trademark
-
-<b>Trademark Notice:</b><br>
-The term "AirPods" is a registered trademark of Apple Inc.<br>
-
-<b>Ownership of Image Assets:</b><br>
-The image assets located in the "res-apple" folder within this repository are the property of Apple Inc.<br>
-
-## License
-
-Bluetooth Devices Helper is licensed under the [GNU General Public License v3.0](LICENSE.md).
-<br>
-Copyright (C) 2023-2025 TheParasiteProject
+Licensed under the [GNU General Public License v3.0](LICENSE).
+Based on [BtHelper](https://github.com/TheParasiteProject/packages_apps_BtHelper), OpenPods, CAPod, and LibrePods.
+AirPods image assets remain the property of Apple Inc.

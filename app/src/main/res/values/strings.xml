@@ -1,0 +1,73 @@
+<resources>
+    <string name="app_name">BtHelper LSPosed</string>
+    <string name="module_description">LSPosed module adding AirPods battery levels, charging icons, listening mode controls, and ear detection to AOSP Settings (Android 14-16).</string>
+
+    <string name="status_lsposed_active">LSPosed Active</string>
+    <string name="status_lsposed_inactive">LSPosed Inactive</string>
+    <string name="status_lsposed_partial">Partial Hooks</string>
+    <string name="status_xposed_api">libxposed 101+</string>
+
+    <string name="grant_permissions">Grant Bluetooth Permissions</string>
+    <string name="open_bt_settings">Open Bluetooth Settings</string>
+    <string name="refresh_status">Refresh</string>
+
+    <string name="no_airpods_title">No AirPods Connected</string>
+    <string name="no_airpods_subtitle">Pair or connect Apple AirPods to view live battery levels, charging status, and listening modes.</string>
+    <string name="paired_devices_title">Show Paired Devices</string>
+    <string name="paired_devices_summary">List bonded Bluetooth devices to attach and monitor.</string>
+    <string name="paired_devices_empty">No paired devices found. Grant Bluetooth permissions or pair AirPods in Settings.</string>
+
+    <string name="battery_left">Left</string>
+    <string name="battery_right">Right</string>
+    <string name="battery_case">Case</string>
+    <string name="battery_headset">Headset</string>
+    <string name="charging">Charging</string>
+    <string name="in_ear">In ear</string>
+    <string name="out_of_ear">Out</string>
+    <string name="lid_open">Lid open</string>
+    <string name="lid_closed">Lid closed</string>
+
+    <string name="listening_mode_title">Listening Mode</string>
+    <string name="listening_off">Off</string>
+    <string name="listening_off_summary">Standard passive isolation without active processing.</string>
+    <string name="listening_anc">Noise Cancel</string>
+    <string name="listening_anc_summary">Block ambient sound with active noise cancellation.</string>
+    <string name="listening_transparency">Transparency</string>
+    <string name="listening_transparency_summary">Let outside sound in naturally.</string>
+    <string name="listening_adaptive">Adaptive</string>
+    <string name="listening_adaptive_summary">Blend noise control based on your environment.</string>
+
+    <string name="ear_detection_section">Wear Detection &amp; Audio</string>
+    <string name="automatic_ear_detection_title">Automatic Ear Detection</string>
+    <string name="automatic_ear_detection_summary">Pause playback when removing an earbud and resume when wearing again.</string>
+    <string name="onepod_mode_title">OnePod Mode</string>
+    <string name="onepod_mode_summary">Pause audio only when both earbuds are removed from your ears.</string>
+    <string name="disconnect_when_not_wearing_title">Disconnect When Not Wearing</string>
+    <string name="disconnect_when_not_wearing_summary">Disconnect A2DP audio routing when both earbuds are out of ear.</string>
+
+    <string name="settings_integration_section">Settings Integration</string>
+    <string name="inject_metadata_title">Inject Battery &amp; Icon Metadata</string>
+    <string name="inject_metadata_summary">Provide AirPods battery levels, charging flags, and images via BluetoothDevice metadata hooks.</string>
+    <string name="auto_inject_slice_title">Inject Bluetooth Details Slice</string>
+    <string name="auto_inject_slice_summary">Display listening mode and ear detection controls inside AOSP Bluetooth details.</string>
+
+    <string name="diagnostics_section">Diagnostics &amp; Devices</string>
+    <string name="show_hooks_title">Show Process Hook Status</string>
+    <string name="show_hooks_summary">Inspect live hook state for Settings and Bluetooth processes.</string>
+    <string name="packet_logging_title">Capture Packet Diagnostics</string>
+    <string name="packet_logging_summary">Record raw BLE proximity and AACP L2CAP frames and show the inspector.</string>
+    <string name="show_supported_models_title">Show Supported AirPods Models</string>
+    <string name="show_supported_models_summary">Browse all 11 supported AirPods models and bundled assets.</string>
+    <string name="diagnostics_empty_packets">No packets captured yet. Connect AirPods or toggle a listening mode to inspect frames.</string>
+    <string name="action_copy_hex">Copy hex</string>
+    <string name="action_clear_logs">Clear</string>
+    <string name="action_pause_capture">Pause</string>
+    <string name="action_resume_capture">Resume</string>
+
+    <string name="module_scope_title">LSPosed Scope</string>
+    <string name="module_setup_summary">Enable BtHelper LSPosed in LSPosed Manager, select both required scope packages below, and reboot Settings or Bluetooth.</string>
+    <string name="action_copy_scope">Copy scope</string>
+
+    <string name="slice_more_settings_title">AirPods Controls</string>
+    <string name="slice_more_settings_subtitle">Listening mode, ear detection &amp; battery info</string>
+</resources>
