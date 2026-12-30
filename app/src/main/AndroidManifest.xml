@@ -70,6 +70,12 @@
                 android:resource="@xml/file_paths" />
         </provider>
 
+        <!-- Exported read-only provider serving bundled AirPods Pro PNG icons to Settings/SystemUI -->
+        <provider
+            android:name=".bridge.BtHelperIconProvider"
+            android:authorities="com.android.bluetooth.bthelper.iconprovider"
+            android:exported="true" />
+
         <!-- Cross-process read-only state & diagnostics bridge queried by LSPosed hooks -->
         <provider
             android:name=".bridge.BtHelperBridgeProvider"

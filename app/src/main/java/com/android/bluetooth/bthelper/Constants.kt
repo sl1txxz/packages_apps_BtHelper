@@ -16,6 +16,7 @@ object Constants {
 
     const val AUTHORITY_BTHELPER: String = "com.android.bluetooth.bthelper"
     const val AUTHORITY_FILE: String = "$AUTHORITY_BTHELPER.fileprovider"
+    const val AUTHORITY_ICONS: String = "$AUTHORITY_BTHELPER.iconprovider"
     const val AUTHORITY_SLICE: String = "$AUTHORITY_BTHELPER.sliceprovider"
     const val AUTHORITY_BRIDGE: String = "$AUTHORITY_BTHELPER.bridge"
 

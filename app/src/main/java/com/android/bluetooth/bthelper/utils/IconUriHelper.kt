@@ -1,94 +1,106 @@
 package com.android.bluetooth.bthelper.utils
 
 import android.content.Context
-import android.content.Intent
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.RectF
 import android.net.Uri
-import androidx.core.content.ContextCompat
-import androidx.core.content.FileProvider
 import com.android.bluetooth.bthelper.Constants
-import com.android.bluetooth.bthelper.getUriAllowlist
 import com.android.bluetooth.bthelper.utils.models.IPods
 import com.android.bluetooth.bthelper.utils.models.RegularPods
 import java.io.File
 import java.io.FileOutputStream
 
 /**
- * Exports bundled AirPods drawables to cached transparent PNG files served via FileProvider
- * so Android Settings and SystemUI can load them from BluetoothDevice icon metadata URIs.
+ * Renders bundled AirPods Pro drawables into crisp 256x256 transparent PNGs cached
+ * under filesDir/icons_v2 and exposes them via the exported read-only
+ * [com.android.bluetooth.bthelper.bridge.BtHelperIconProvider].
  */
 object IconUriHelper {
-    private const val ICONS_DIR = "icons"
+    private const val ICONS_DIR = "icons_v2"
+    private const val OUTPUT_SIZE_PX = 256
+    private const val PADDING_FRACTION = 0.08f
 
-    fun getIconUri(context: Context, resId: Int): Uri? {
+    private const val NAME_AIRPODS_PRO = "airpods_pro.png"
+    private const val NAME_AIRPODS_PRO_LEFT = "airpods_pro_left.png"
+    private const val NAME_AIRPODS_PRO_RIGHT = "airpods_pro_right.png"
+    private const val NAME_AIRPODS_PRO_CASE = "airpods_pro_case.png"
+
+    private val ALLOWED_ICONS: Map<String, Int> = mapOf(
+        NAME_AIRPODS_PRO to Constants.Icons.airpodsPro,
+        NAME_AIRPODS_PRO_LEFT to Constants.Icons.airpodsProLeft,
+        NAME_AIRPODS_PRO_RIGHT to Constants.Icons.airpodsProRight,
+        NAME_AIRPODS_PRO_CASE to Constants.Icons.airpodsProCase,
+    )
+
+    fun resolveAllowedIcon(fileName: String): Int? = ALLOWED_ICONS[fileName]
+
+    fun iconUriForName(fileName: String): Uri =
+        Uri.parse("content://${Constants.AUTHORITY_ICONS}/$fileName")
+
+    fun ensureIconFile(context: Context, resId: Int, fileName: String): File? {
         return runCatching {
-            val drawable = ContextCompat.getDrawable(context, resId) ?: return null
             val iconDir = File(context.filesDir, ICONS_DIR).apply { mkdirs() }
-            val entryName = context.resources.getResourceEntryName(resId)
-            val iconFile = File(iconDir, "$entryName.png")
-            if (!iconFile.exists()) {
-                val w = drawable.intrinsicWidth.coerceAtLeast(1)
-                val h = drawable.intrinsicHeight.coerceAtLeast(1)
-                val size = maxOf(w, h)
-                val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
-                val canvas = Canvas(bitmap)
-                canvas.drawColor(Color.TRANSPARENT)
-                drawable.setBounds((size - w) / 2, (size - h) / 2, (size + w) / 2, (size + h) / 2)
-                drawable.draw(canvas)
-                FileOutputStream(iconFile).use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
-                bitmap.recycle()
+            val target = File(iconDir, fileName)
+            if (target.exists() && target.length() > 0L) {
+                return target
             }
-            val uri = FileProvider.getUriForFile(context, Constants.AUTHORITY_FILE, iconFile)
-            context.getUriAllowlist().forEach { pkg ->
-                runCatching {
-                    context.grantUriPermission(pkg, uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                }
+
+            val source = BitmapFactory.decodeResource(context.resources, resId) ?: return null
+            val out = Bitmap.createBitmap(OUTPUT_SIZE_PX, OUTPUT_SIZE_PX, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(out)
+            canvas.drawColor(Color.TRANSPARENT)
+
+            val pad = OUTPUT_SIZE_PX * PADDING_FRACTION
+            val available = OUTPUT_SIZE_PX - pad * 2f
+            val scale = minOf(available / source.width.toFloat(), available / source.height.toFloat())
+            val drawW = source.width * scale
+            val drawH = source.height * scale
+            val left = (OUTPUT_SIZE_PX - drawW) / 2f
+            val top = (OUTPUT_SIZE_PX - drawH) / 2f
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+            canvas.drawBitmap(source, null, RectF(left, top, left + drawW, top + drawH), paint)
+
+            val tmp = File(iconDir, "$fileName.tmp")
+            FileOutputStream(tmp).use { stream ->
+                out.compress(Bitmap.CompressFormat.PNG, 100, stream)
+                stream.flush()
             }
-            uri
+            if (target.exists()) target.delete()
+            tmp.renameTo(target)
+
+            source.recycle()
+            out.recycle()
+            target.takeIf { it.exists() && it.length() > 0L }
         }.getOrNull()
     }
 
+    fun warmAirPodsProCache(context: Context) {
+        ALLOWED_ICONS.forEach { (name, resId) ->
+            ensureIconFile(context, resId, name)
+        }
+    }
+
     fun airPodsProIconMetadata(context: Context): Map<Int, ByteArray> {
-        val map = mutableMapOf<Int, ByteArray>()
-        getIconUri(context, Constants.Icons.airpodsPro)?.let { uri ->
-            map[Constants.METADATA_MAIN_ICON] = uri.toString().toByteArray()
-        }
-        getIconUri(context, Constants.Icons.airpodsProLeft)?.let { uri ->
-            map[Constants.METADATA_UNTETHERED_LEFT_ICON] = uri.toString().toByteArray()
-        }
-        getIconUri(context, Constants.Icons.airpodsProRight)?.let { uri ->
-            map[Constants.METADATA_UNTETHERED_RIGHT_ICON] = uri.toString().toByteArray()
-        }
-        getIconUri(context, Constants.Icons.airpodsProCase)?.let { uri ->
-            map[Constants.METADATA_UNTETHERED_CASE_ICON] = uri.toString().toByteArray()
-        }
-        return map
+        warmAirPodsProCache(context)
+        return mapOf(
+            Constants.METADATA_MAIN_ICON to iconUriForName(NAME_AIRPODS_PRO).toString().toByteArray(),
+            Constants.METADATA_UNTETHERED_LEFT_ICON to iconUriForName(NAME_AIRPODS_PRO_LEFT).toString().toByteArray(),
+            Constants.METADATA_UNTETHERED_RIGHT_ICON to iconUriForName(NAME_AIRPODS_PRO_RIGHT).toString().toByteArray(),
+            Constants.METADATA_UNTETHERED_CASE_ICON to iconUriForName(NAME_AIRPODS_PRO_CASE).toString().toByteArray(),
+        )
     }
 
     fun iconMetadataForModel(context: Context, model: IPods): Map<Int, ByteArray> {
-        val map = mutableMapOf<Int, ByteArray>()
-        getIconUri(context, model.mainDrawable)?.let { uri ->
-            map[Constants.METADATA_MAIN_ICON] = uri.toString().toByteArray()
+        // Serve through the same exported icon provider allowlist so Settings can always read them.
+        return if (model is RegularPods) {
+            airPodsProIconMetadata(context)
+        } else {
+            ensureIconFile(context, Constants.Icons.airpodsPro, NAME_AIRPODS_PRO)
+            mapOf(Constants.METADATA_MAIN_ICON to iconUriForName(NAME_AIRPODS_PRO).toString().toByteArray())
         }
-        if (model is RegularPods) {
-            getIconUri(context, model.leftDrawable)?.let { uri ->
-                map[Constants.METADATA_UNTETHERED_LEFT_ICON] = uri.toString().toByteArray()
-            }
-            getIconUri(context, model.rightDrawable)?.let { uri ->
-                map[Constants.METADATA_UNTETHERED_RIGHT_ICON] = uri.toString().toByteArray()
-            }
-            getIconUri(context, model.caseDrawable)?.let { uri ->
-                map[Constants.METADATA_UNTETHERED_CASE_ICON] = uri.toString().toByteArray()
-            }
-        }
-        return map
     }
-
-    fun isIconMetadataKey(key: Int): Boolean =
-        key == Constants.METADATA_MAIN_ICON ||
-            key == Constants.METADATA_UNTETHERED_LEFT_ICON ||
-            key == Constants.METADATA_UNTETHERED_RIGHT_ICON ||
-            key == Constants.METADATA_UNTETHERED_CASE_ICON
 }
