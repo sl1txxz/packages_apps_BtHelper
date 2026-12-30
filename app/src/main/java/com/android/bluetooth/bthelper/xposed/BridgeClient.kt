@@ -18,6 +18,7 @@ internal object BridgeClient {
     private data class CachedEntry(val value: ByteArray?, val timestampMs: Long)
 
     private val metadataCache = ConcurrentHashMap<String, CachedEntry>()
+    private val iconBytesCache = ConcurrentHashMap<String, ByteArray>()
 
     fun currentApplication(): Application? {
         return runCatching {
@@ -51,6 +52,24 @@ internal object BridgeClient {
         }.getOrNull()
         val bytes = result?.getByteArray(BtHelperBridgeProvider.EXTRA_METADATA_VALUE)
         metadataCache[cacheKey] = CachedEntry(bytes, now)
+        return bytes
+    }
+
+    fun getIconBytes(fileName: String): ByteArray? {
+        iconBytesCache[fileName]?.let { return it }
+        val app = currentApplication() ?: return null
+        val result = runCatching {
+            app.contentResolver.call(
+                BtHelperBridgeProvider.BRIDGE_URI,
+                BtHelperBridgeProvider.METHOD_GET_ICON_BYTES,
+                fileName,
+                null,
+            )
+        }.getOrNull()
+        val bytes = result?.getByteArray(BtHelperBridgeProvider.EXTRA_ICON_BYTES) ?: return null
+        if (bytes.isNotEmpty()) {
+            iconBytesCache[fileName] = bytes
+        }
         return bytes
     }
 

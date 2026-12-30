@@ -62,7 +62,7 @@
 
         <provider
             android:name="androidx.core.content.FileProvider"
-            android:authorities="com.android.bluetooth.bthelper.fileprovider"
+            android:authorities="${applicationId}.fileprovider"
             android:exported="false"
             android:grantUriPermissions="true">
             <meta-data
@@ -73,27 +73,28 @@
         <!-- Exported read-only provider serving bundled AirPods Pro PNG icons to Settings/SystemUI -->
         <provider
             android:name=".bridge.BtHelperIconProvider"
-            android:authorities="com.android.bluetooth.bthelper.iconprovider"
-            android:exported="true" />
+            android:authorities="${applicationId}.iconprovider"
+            android:exported="true"
+            android:grantUriPermissions="true" />
 
         <!-- Cross-process read-only state & diagnostics bridge queried by LSPosed hooks -->
         <provider
             android:name=".bridge.BtHelperBridgeProvider"
-            android:authorities="com.android.bluetooth.bthelper.bridge"
+            android:authorities="${applicationId}.bridge"
             android:exported="true"
             android:grantUriPermissions="true" />
 
         <!-- Native Android Slice provider injected into Settings Bluetooth details -->
         <provider
             android:name=".slices.BtHelperSliceProvider"
-            android:authorities="com.android.bluetooth.bthelper.sliceprovider"
+            android:authorities="${applicationId}.sliceprovider"
             android:exported="true"
             android:grantUriPermissions="true">
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.app.slice.category.SLICE" />
                 <data
-                    android:host="com.android.bluetooth.bthelper.sliceprovider"
+                    android:host="${applicationId}.sliceprovider"
                     android:pathPrefix="/bthelper"
                     android:scheme="content" />
             </intent-filter>

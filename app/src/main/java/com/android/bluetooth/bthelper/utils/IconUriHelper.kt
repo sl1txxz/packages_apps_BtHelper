@@ -1,6 +1,7 @@
 package com.android.bluetooth.bthelper.utils
 
 import android.content.Context
+import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
@@ -9,18 +10,21 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.net.Uri
 import com.android.bluetooth.bthelper.Constants
+import com.android.bluetooth.bthelper.getUriAllowlist
 import com.android.bluetooth.bthelper.utils.models.IPods
 import com.android.bluetooth.bthelper.utils.models.RegularPods
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileOutputStream
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Renders bundled AirPods Pro drawables into crisp 256x256 transparent PNGs cached
- * under filesDir/icons_v2 and exposes them via the exported read-only
- * [com.android.bluetooth.bthelper.bridge.BtHelperIconProvider].
+ * in memory and under filesDir/icons_v3, exposing them both via the exported read-only
+ * [com.android.bluetooth.bthelper.bridge.BtHelperIconProvider] and direct IPC bytes.
  */
 object IconUriHelper {
-    private const val ICONS_DIR = "icons_v2"
+    private const val ICONS_DIR = "icons_v3"
     private const val OUTPUT_SIZE_PX = 256
     private const val PADDING_FRACTION = 0.08f
 
@@ -36,10 +40,21 @@ object IconUriHelper {
         NAME_AIRPODS_PRO_CASE to Constants.Icons.airpodsProCase,
     )
 
+    private val memoryCache = ConcurrentHashMap<String, ByteArray>()
+
     fun resolveAllowedIcon(fileName: String): Int? = ALLOWED_ICONS[fileName]
 
     fun iconUriForName(fileName: String): Uri =
         Uri.parse("content://${Constants.AUTHORITY_ICONS}/$fileName")
+
+    fun getIconBytes(context: Context, fileName: String): ByteArray? {
+        memoryCache[fileName]?.let { return it }
+        val resId = resolveAllowedIcon(fileName) ?: return null
+        val file = ensureIconFile(context, resId, fileName) ?: return null
+        return runCatching {
+            file.readBytes().takeIf { it.isNotEmpty() }?.also { memoryCache[fileName] = it }
+        }.getOrNull()
+    }
 
     fun ensureIconFile(context: Context, resId: Int, fileName: String): File? {
         return runCatching {
@@ -64,13 +79,20 @@ object IconUriHelper {
             val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
             canvas.drawBitmap(source, null, RectF(left, top, left + drawW, top + drawH), paint)
 
-            val tmp = File(iconDir, "$fileName.tmp")
-            FileOutputStream(tmp).use { stream ->
-                out.compress(Bitmap.CompressFormat.PNG, 100, stream)
-                stream.flush()
+            val bytes = ByteArrayOutputStream().use { bos ->
+                out.compress(Bitmap.CompressFormat.PNG, 100, bos)
+                bos.toByteArray()
             }
-            if (target.exists()) target.delete()
-            tmp.renameTo(target)
+            if (bytes.isNotEmpty()) {
+                memoryCache[fileName] = bytes
+                val tmp = File(iconDir, "$fileName.tmp")
+                FileOutputStream(tmp).use { stream ->
+                    stream.write(bytes)
+                    stream.flush()
+                }
+                if (target.exists()) target.delete()
+                tmp.renameTo(target)
+            }
 
             source.recycle()
             out.recycle()
@@ -79,8 +101,15 @@ object IconUriHelper {
     }
 
     fun warmAirPodsProCache(context: Context) {
+        val allowlist = runCatching { context.getUriAllowlist() }.getOrDefault(emptyArray())
         ALLOWED_ICONS.forEach { (name, resId) ->
             ensureIconFile(context, resId, name)
+            val uri = iconUriForName(name)
+            allowlist.forEach { pkg ->
+                runCatching {
+                    context.grantUriPermission(pkg, uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+            }
         }
     }
 
@@ -95,7 +124,6 @@ object IconUriHelper {
     }
 
     fun iconMetadataForModel(context: Context, model: IPods): Map<Int, ByteArray> {
-        // Serve through the same exported icon provider allowlist so Settings can always read them.
         return if (model is RegularPods) {
             airPodsProIconMetadata(context)
         } else {

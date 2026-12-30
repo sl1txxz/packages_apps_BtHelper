@@ -15,10 +15,10 @@ object Constants {
     const val PKG_ASI: String = "com.google.android.settings.intelligence"
 
     const val AUTHORITY_BTHELPER: String = "com.android.bluetooth.bthelper"
-    const val AUTHORITY_FILE: String = "$AUTHORITY_BTHELPER.fileprovider"
-    const val AUTHORITY_ICONS: String = "$AUTHORITY_BTHELPER.iconprovider"
-    const val AUTHORITY_SLICE: String = "$AUTHORITY_BTHELPER.sliceprovider"
-    const val AUTHORITY_BRIDGE: String = "$AUTHORITY_BTHELPER.bridge"
+    val AUTHORITY_FILE: String = "${BuildConfig.APPLICATION_ID}.fileprovider"
+    val AUTHORITY_ICONS: String = "${BuildConfig.APPLICATION_ID}.iconprovider"
+    val AUTHORITY_SLICE: String = "${BuildConfig.APPLICATION_ID}.sliceprovider"
+    val AUTHORITY_BRIDGE: String = "${BuildConfig.APPLICATION_ID}.bridge"
 
     const val PATH_BTHELPER: String = "bthelper"
     const val SLICE_BTHELPER: String = "/$PATH_BTHELPER"

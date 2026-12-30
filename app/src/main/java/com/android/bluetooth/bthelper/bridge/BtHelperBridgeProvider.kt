@@ -11,6 +11,7 @@ import com.android.bluetooth.bthelper.data.HookState
 import com.android.bluetooth.bthelper.data.PacketDirection
 import com.android.bluetooth.bthelper.data.PacketSource
 import com.android.bluetooth.bthelper.getDeviceProtectedPrefs
+import com.android.bluetooth.bthelper.utils.IconUriHelper
 
 /**
  * Cross-process bridge queried by libxposed hooks inside com.android.settings
@@ -82,6 +83,11 @@ class BtHelperBridgeProvider : ContentProvider() {
                 BtHelperStateStore.recordHookEvent(pkg, name, sig, state, message)
                 Bundle().apply { putBoolean("ok", true) }
             }
+            METHOD_GET_ICON_BYTES -> {
+                val fileName = arg ?: return null
+                val bytes = IconUriHelper.getIconBytes(ctx, fileName) ?: return null
+                Bundle().apply { putByteArray(EXTRA_ICON_BYTES, bytes) }
+            }
             else -> super.call(method, arg, extras)
         }
     }
@@ -108,11 +114,13 @@ class BtHelperBridgeProvider : ContentProvider() {
         const val METHOD_GET_METADATA = "get_metadata"
         const val METHOD_GET_SLICE_URI = "get_slice_uri"
         const val METHOD_REPORT_HOOK = "report_hook"
+        const val METHOD_GET_ICON_BYTES = "get_icon_bytes"
 
         const val EXTRA_METADATA_KEY = "metadata_key"
         const val EXTRA_METADATA_VALUE = "metadata_value"
         const val EXTRA_METADATA_MAP = "metadata_map"
         const val EXTRA_DEVICE_NAME = "device_name"
+        const val EXTRA_ICON_BYTES = "icon_bytes"
         const val EXTRA_SLICE_ENABLED = "slice_enabled"
         const val EXTRA_SLICE_URI = "slice_uri"
 

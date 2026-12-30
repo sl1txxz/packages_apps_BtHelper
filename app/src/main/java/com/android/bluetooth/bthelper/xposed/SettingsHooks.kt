@@ -1,12 +1,20 @@
 package com.android.bluetooth.bthelper.xposed
 
 import android.bluetooth.BluetoothDevice
+import android.content.ContentResolver
+import android.graphics.BitmapFactory
+import android.graphics.ImageDecoder
+import android.net.Uri
+import android.os.Build
+import android.provider.MediaStore
 import android.util.Log
 import com.android.bluetooth.bthelper.Constants
 import com.android.bluetooth.bthelper.data.HookState
 import io.github.libxposed.api.XposedInterface
 import io.github.libxposed.api.XposedModule
+import java.io.ByteArrayInputStream
 import java.lang.reflect.Method
+import java.nio.ByteBuffer
 
 internal object SettingsHooks {
     private const val TAG = "BtHelper-SettingsHooks"
@@ -36,8 +44,110 @@ internal object SettingsHooks {
 
     fun install(module: XposedModule, classLoader: ClassLoader) {
         hookBluetoothDeviceMetadata(module)
+        hookIconUriLoading(module)
         hookSlicePreferenceInjection(module, classLoader)
         hookUntetheredIcons(module, classLoader)
+    }
+
+    private fun isOurIconUri(uri: Uri?): Boolean =
+        uri != null && uri.authority == Constants.AUTHORITY_ICONS && !uri.lastPathSegment.isNullOrBlank()
+
+    private fun hookIconUriLoading(module: XposedModule) {
+        // 1. Prevent SecurityException when Settings tries to persist read grants on our icon URIs
+        runCatching {
+            val takeMethod = ContentResolver::class.java.getDeclaredMethod(
+                "takePersistableUriPermission",
+                Uri::class.java,
+                Int::class.javaPrimitiveType,
+            )
+            module.hook(takeMethod)
+                .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
+                .intercept { chain ->
+                    val uri = chain.getArg(0) as? Uri
+                    if (isOurIconUri(uri)) {
+                        return@intercept null
+                    }
+                    chain.proceed()
+                }
+            module.log(Log.INFO, TAG, "Hooked ContentResolver#takePersistableUriPermission")
+        }.onFailure { t ->
+            module.log(Log.WARN, TAG, "Failed to hook takePersistableUriPermission: ${t.message}")
+        }
+
+        // 2. Serve decoded Bitmap directly to MediaStore.Images.Media.getBitmap(ContentResolver, Uri)
+        runCatching {
+            val getBitmapMethod = MediaStore.Images.Media::class.java.getDeclaredMethod(
+                "getBitmap",
+                ContentResolver::class.java,
+                Uri::class.java,
+            )
+            module.hook(getBitmapMethod)
+                .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
+                .intercept { chain ->
+                    val uri = chain.getArg(1) as? Uri
+                    if (isOurIconUri(uri)) {
+                        val fileName = uri!!.lastPathSegment!!
+                        val bytes = BridgeClient.getIconBytes(fileName)
+                        if (bytes != null) {
+                            val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                            if (bmp != null) return@intercept bmp
+                        }
+                    }
+                    chain.proceed()
+                }
+            module.log(Log.INFO, TAG, "Hooked MediaStore.Images.Media#getBitmap")
+        }.onFailure { t ->
+            module.log(Log.WARN, TAG, "Failed to hook MediaStore.getBitmap: ${t.message}")
+        }
+
+        // 3. Serve InputStream directly for ContentResolver#openInputStream(Uri)
+        runCatching {
+            val openStreamMethod = ContentResolver::class.java.getDeclaredMethod(
+                "openInputStream",
+                Uri::class.java,
+            )
+            module.hook(openStreamMethod)
+                .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
+                .intercept { chain ->
+                    val uri = chain.getArg(0) as? Uri
+                    if (isOurIconUri(uri)) {
+                        val fileName = uri!!.lastPathSegment!!
+                        val bytes = BridgeClient.getIconBytes(fileName)
+                        if (bytes != null) return@intercept ByteArrayInputStream(bytes)
+                    }
+                    chain.proceed()
+                }
+            module.log(Log.INFO, TAG, "Hooked ContentResolver#openInputStream")
+        }.onFailure { t ->
+            module.log(Log.WARN, TAG, "Failed to hook openInputStream: ${t.message}")
+        }
+
+        // 4. Serve ImageDecoder.Source directly from ByteBuffer on API 28+ (Android 15/16 Settings)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            runCatching {
+                val createSourceMethod = ImageDecoder::class.java.getDeclaredMethod(
+                    "createSource",
+                    ContentResolver::class.java,
+                    Uri::class.java,
+                )
+                module.hook(createSourceMethod)
+                    .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
+                    .intercept { chain ->
+                        val uri = chain.getArg(1) as? Uri
+                        if (isOurIconUri(uri)) {
+                            val fileName = uri!!.lastPathSegment!!
+                            val bytes = BridgeClient.getIconBytes(fileName)
+                            if (bytes != null) {
+                                return@intercept ImageDecoder.createSource(ByteBuffer.wrap(bytes))
+                            }
+                        }
+                        chain.proceed()
+                    }
+                module.log(Log.INFO, TAG, "Hooked ImageDecoder#createSource")
+            }.onFailure { t ->
+                module.log(Log.WARN, TAG, "Failed to hook ImageDecoder.createSource: ${t.message}")
+            }
+        }
     }
 
     private fun hookBluetoothDeviceMetadata(module: XposedModule) {
