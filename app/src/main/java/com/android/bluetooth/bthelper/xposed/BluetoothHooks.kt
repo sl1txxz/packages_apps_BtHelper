@@ -79,7 +79,8 @@ internal object BluetoothHooks {
                         val original = chain.proceed()
                         val device = chain.getArg(0) as? BluetoothDevice ?: return@intercept original
                         val key = chain.getArg(1) as? Int ?: return@intercept original
-                        BridgeClient.getMetadata(device.address, key) ?: original
+                        val safeName = runCatching { device.name }.getOrNull()
+                        BridgeClient.getMetadata(device.address, key, safeName) ?: original
                     }
                 BridgeClient.reportHook(
                     Constants.PKG_BLUETOOTH,

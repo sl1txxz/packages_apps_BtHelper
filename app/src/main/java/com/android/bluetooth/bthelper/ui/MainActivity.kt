@@ -129,6 +129,7 @@ private fun BtHelperApp(vm: BtHelperViewModel = viewModel()) {
                 onToggleOnePodMode = { vm.setOnePodMode(it) },
                 onToggleDisconnectWhenNotWearing = { vm.setDisconnectWhenNotWearing(it) },
                 onToggleInjectMetadata = { vm.setInjectMetadata(it) },
+                onToggleUseAirPodsProIcons = { vm.setUseAirPodsProIcons(it) },
                 onToggleAutoInjectSlice = { vm.setAutoInjectSlice(it) },
                 onTogglePacketLogging = { vm.setPacketLoggingEnabled(it) },
                 onSelectFilter = { vm.setPacketFilter(it) },

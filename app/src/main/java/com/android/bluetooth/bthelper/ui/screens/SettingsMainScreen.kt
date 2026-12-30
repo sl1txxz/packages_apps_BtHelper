@@ -128,6 +128,7 @@ fun SettingsMainScreen(
     onToggleOnePodMode: (Boolean) -> Unit,
     onToggleDisconnectWhenNotWearing: (Boolean) -> Unit,
     onToggleInjectMetadata: (Boolean) -> Unit,
+    onToggleUseAirPodsProIcons: (Boolean) -> Unit,
     onToggleAutoInjectSlice: (Boolean) -> Unit,
     onTogglePacketLogging: (Boolean) -> Unit,
     onSelectFilter: (PacketSource?) -> Unit,
@@ -210,6 +211,7 @@ fun SettingsMainScreen(
                     Spacer(modifier = Modifier.height(4.dp))
                     AirPodsBatteryCard(
                         podsState = podsState,
+                        useAirPodsProIcons = preferences.useAirPodsProIcons,
                         onOpenBluetoothSettings = onOpenBluetoothSettings,
                     )
                 }
@@ -304,6 +306,19 @@ fun SettingsMainScreen(
                             checked = preferences.injectMetadata,
                             onCheckedChange = onToggleInjectMetadata,
                             modifier = Modifier.testTag("switch_inject_metadata"),
+                        )
+                        SettingsDivider()
+                        SettingsSwitchRow(
+                            title = stringResource(R.string.use_airpods_pro_icons_title),
+                            summary = stringResource(R.string.use_airpods_pro_icons_summary),
+                            icon = Icons.Outlined.Headphones,
+                            checked = preferences.useAirPodsProIcons,
+                            onCheckedChange = onToggleUseAirPodsProIcons,
+                            modifier = Modifier.testTag("switch_use_airpods_pro_icons"),
+                        )
+                        IconStylePreviewStrip(
+                            useAirPodsProIcons = preferences.useAirPodsProIcons,
+                            modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp),
                         )
                         SettingsDivider()
                         SettingsSwitchRow(
@@ -578,12 +593,85 @@ private fun ModuleStatusSummaryCard(
 }
 
 @Composable
+private fun IconStylePreviewStrip(
+    useAirPodsProIcons: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val leftRes = if (useAirPodsProIcons) R.drawable.airpods_pro_left else R.drawable.ic_earbud_left
+    val caseRes = if (useAirPodsProIcons) R.drawable.airpods_pro_case else R.drawable.ic_earbud_case
+    val rightRes = if (useAirPodsProIcons) R.drawable.airpods_pro_right else R.drawable.ic_earbud_right
+    val caption = stringResource(
+        if (useAirPodsProIcons) R.string.icon_preview_airpods_pro else R.string.icon_preview_default
+    )
+
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        modifier = modifier
+            .fillMaxWidth()
+            .testTag("icon_style_preview"),
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+        ) {
+            Row(
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                IconPreviewCircle(label = stringResource(R.string.battery_left), iconRes = leftRes)
+                IconPreviewCircle(label = stringResource(R.string.battery_case), iconRes = caseRes)
+                IconPreviewCircle(label = stringResource(R.string.battery_right), iconRes = rightRes)
+            }
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = caption,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun IconPreviewCircle(
+    label: String,
+    iconRes: Int,
+) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .size(48.dp)
+                .clip(RoundedCornerShape(24.dp))
+                .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+        ) {
+            Image(
+                painter = painterResource(id = iconRes),
+                contentDescription = label,
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.size(32.dp),
+            )
+        }
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
 private fun AirPodsBatteryCard(
     podsState: PodsLiveState,
+    useAirPodsProIcons: Boolean,
     onOpenBluetoothSettings: () -> Unit,
 ) {
     val model = podsState.model
     val showTelemetry = podsState.isConnected || podsState.hasAnyBattery
+    val mainRes = if (useAirPodsProIcons) R.drawable.airpods_pro else model?.mainDrawable
 
     SettingsGroupCard {
         if (showTelemetry) {
@@ -592,10 +680,10 @@ private fun AirPodsBatteryCard(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    if (model != null) {
+                    if (mainRes != null) {
                         Image(
-                            painter = painterResource(id = model.mainDrawable),
-                            contentDescription = model.model,
+                            painter = painterResource(id = mainRes),
+                            contentDescription = model?.model ?: "AirPods Pro",
                             contentScale = ContentScale.Fit,
                             modifier = Modifier.size(56.dp),
                         )
@@ -648,11 +736,17 @@ private fun AirPodsBatteryCard(
                         level = podsState.headsetBattery,
                         isCharging = podsState.isHeadsetCharging,
                         isInEar = null,
-                        imageRes = model?.mainDrawable ?: R.drawable.ic_headphones,
+                        imageRes = mainRes ?: R.drawable.ic_headphones,
                         modifier = Modifier.fillMaxWidth(),
                     )
                 } else {
                     val regular = model as? RegularPods
+                    val leftRes = if (useAirPodsProIcons) R.drawable.airpods_pro_left
+                    else regular?.leftDrawable ?: R.drawable.ic_earbud_left
+                    val rightRes = if (useAirPodsProIcons) R.drawable.airpods_pro_right
+                    else regular?.rightDrawable ?: R.drawable.ic_earbud_right
+                    val caseRes = if (useAirPodsProIcons) R.drawable.airpods_pro_case
+                    else regular?.caseDrawable ?: R.drawable.ic_earbud_case
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         modifier = Modifier.fillMaxWidth(),
@@ -662,7 +756,7 @@ private fun AirPodsBatteryCard(
                             level = podsState.leftBattery,
                             isCharging = podsState.isLeftCharging,
                             isInEar = podsState.isLeftInEar,
-                            imageRes = regular?.leftDrawable ?: R.drawable.ic_earbud_left,
+                            imageRes = leftRes,
                             modifier = Modifier.weight(1f),
                         )
                         BatteryUnitTile(
@@ -670,7 +764,7 @@ private fun AirPodsBatteryCard(
                             level = podsState.rightBattery,
                             isCharging = podsState.isRightCharging,
                             isInEar = podsState.isRightInEar,
-                            imageRes = regular?.rightDrawable ?: R.drawable.ic_earbud_right,
+                            imageRes = rightRes,
                             modifier = Modifier.weight(1f),
                         )
                         BatteryUnitTile(
@@ -678,7 +772,7 @@ private fun AirPodsBatteryCard(
                             level = podsState.caseBattery,
                             isCharging = podsState.isCaseCharging,
                             isInEar = null,
-                            imageRes = regular?.caseDrawable ?: R.drawable.ic_earbud_case,
+                            imageRes = caseRes,
                             modifier = Modifier.weight(1f),
                         )
                     }

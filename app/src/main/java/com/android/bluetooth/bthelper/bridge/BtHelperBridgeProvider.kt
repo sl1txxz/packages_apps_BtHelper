@@ -26,7 +26,15 @@ class BtHelperBridgeProvider : ContentProvider() {
             METHOD_GET_METADATA -> {
                 val address = arg ?: return null
                 val key = extras?.getInt(EXTRA_METADATA_KEY, -1) ?: -1
-                val snapshot = BtHelperStateStore.metadataSnapshotFor(address)
+                val deviceName = extras?.getString(EXTRA_DEVICE_NAME)
+                val selectedMac = ctx.getDeviceProtectedPrefs()
+                    .getString(Constants.KEY_SELECTED_DEVICE_MAC, null)
+                val snapshot = BtHelperStateStore.metadataSnapshotFor(
+                    address = address,
+                    context = ctx,
+                    deviceName = deviceName,
+                    selectedMac = selectedMac,
+                )
                 val result = Bundle()
                 if (key >= 0) {
                     val value = snapshot[key]
@@ -104,6 +112,7 @@ class BtHelperBridgeProvider : ContentProvider() {
         const val EXTRA_METADATA_KEY = "metadata_key"
         const val EXTRA_METADATA_VALUE = "metadata_value"
         const val EXTRA_METADATA_MAP = "metadata_map"
+        const val EXTRA_DEVICE_NAME = "device_name"
         const val EXTRA_SLICE_ENABLED = "slice_enabled"
         const val EXTRA_SLICE_URI = "slice_uri"
 

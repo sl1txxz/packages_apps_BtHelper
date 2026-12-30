@@ -110,6 +110,7 @@ data class ModulePreferences(
     val disconnectWhenNotWearing: Boolean = false,
     val defaultListeningMode: ListeningMode = ListeningMode.NOISE_CANCELLATION,
     val injectMetadata: Boolean = true,
+    val useAirPodsProIcons: Boolean = false,
     val autoInjectSlice: Boolean = true,
     val packetLoggingEnabled: Boolean = true,
 )

@@ -12,31 +12,22 @@ import android.bluetooth.le.ScanFilter
 import android.bluetooth.le.ScanResult
 import android.bluetooth.le.ScanSettings
 import android.content.Intent
-import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.graphics.Color
 import android.net.Uri
 import android.os.IBinder
-import androidx.core.content.ContextCompat
-import androidx.core.content.FileProvider
-import androidx.core.graphics.drawable.toBitmap
 import com.android.bluetooth.bthelper.Constants
 import com.android.bluetooth.bthelper.data.BtHelperStateStore
 import com.android.bluetooth.bthelper.data.ListeningMode
 import com.android.bluetooth.bthelper.data.PacketDirection
 import com.android.bluetooth.bthelper.data.PacketSource
 import com.android.bluetooth.bthelper.getDeviceProtectedPrefs
-import com.android.bluetooth.bthelper.getUriAllowlist
 import com.android.bluetooth.bthelper.utils.AACPProtocol
 import com.android.bluetooth.bthelper.utils.AirPodsParser
 import com.android.bluetooth.bthelper.utils.AirPodsStatus
 import com.android.bluetooth.bthelper.utils.BluetoothCryptography
+import com.android.bluetooth.bthelper.utils.IconUriHelper
 import com.android.bluetooth.bthelper.utils.KeyStorageManager
 import com.android.bluetooth.bthelper.utils.MetadataHelper
 import com.android.bluetooth.bthelper.utils.models.IPods
-import com.android.bluetooth.bthelper.utils.models.RegularPods
-import java.io.File
-import java.io.FileOutputStream
 import javax.crypto.Cipher
 import javax.crypto.spec.SecretKeySpec
 import kotlin.io.encoding.Base64
@@ -390,25 +381,15 @@ class PodsService : Service() {
     }
 
     private fun pushMetadata(device: BluetoothDevice, model: IPods?) {
-        val snapshot = BtHelperStateStore.metadataSnapshotFor(device.address)
+        val selectedMac = getDeviceProtectedPrefs().getString(Constants.KEY_SELECTED_DEVICE_MAC, null)
+        val snapshot = BtHelperStateStore.metadataSnapshotFor(
+            address = device.address,
+            context = this,
+            deviceName = BtHelperStateStore.podsState.value.deviceName,
+            selectedMac = selectedMac,
+        )
         snapshot.forEach { (key, value) ->
             MetadataHelper.safeSetMetadata(device, key, value)
-        }
-        model?.let { m ->
-            getIconUri(m.mainDrawable)?.let { uri ->
-                MetadataHelper.safeSetMetadata(device, Constants.METADATA_MAIN_ICON, uri.toString().toByteArray())
-            }
-            if (m is RegularPods) {
-                getIconUri(m.leftDrawable)?.let { uri ->
-                    MetadataHelper.safeSetMetadata(device, Constants.METADATA_UNTETHERED_LEFT_ICON, uri.toString().toByteArray())
-                }
-                getIconUri(m.rightDrawable)?.let { uri ->
-                    MetadataHelper.safeSetMetadata(device, Constants.METADATA_UNTETHERED_RIGHT_ICON, uri.toString().toByteArray())
-                }
-                getIconUri(m.caseDrawable)?.let { uri ->
-                    MetadataHelper.safeSetMetadata(device, Constants.METADATA_UNTETHERED_CASE_ICON, uri.toString().toByteArray())
-                }
-            }
         }
         val unified = BtHelperStateStore.podsState.value.unifiedBattery
         if (unified in 0..100) {
@@ -425,31 +406,6 @@ class PodsService : Service() {
                 sendBroadcast(asiIntent)
             }
         }
-    }
-
-    private fun getIconUri(resId: Int): Uri? {
-        return runCatching {
-            val drawable = ContextCompat.getDrawable(this, resId) ?: return null
-            val iconDir = File(filesDir, "icons").apply { mkdirs() }
-            val iconFile = File(iconDir, "${resources.getResourceEntryName(resId)}.png")
-            if (!iconFile.exists()) {
-                val w = drawable.intrinsicWidth.coerceAtLeast(1)
-                val h = drawable.intrinsicHeight.coerceAtLeast(1)
-                val size = maxOf(w, h)
-                val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
-                val canvas = Canvas(bitmap)
-                canvas.drawColor(Color.TRANSPARENT)
-                drawable.setBounds((size - w) / 2, (size - h) / 2, (size + w) / 2, (size + h) / 2)
-                drawable.draw(canvas)
-                FileOutputStream(iconFile).use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
-                bitmap.recycle()
-            }
-            val uri = FileProvider.getUriForFile(this, Constants.AUTHORITY_FILE, iconFile)
-            getUriAllowlist().forEach { pkg ->
-                runCatching { grantUriPermission(pkg, uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
-            }
-            uri
-        }.getOrNull()
     }
 
     private fun notifySliceChanged() {

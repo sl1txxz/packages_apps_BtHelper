@@ -16,6 +16,10 @@ internal object SettingsHooks {
         Constants.METADATA_MODEL_NAME,
         Constants.METADATA_IS_UNTETHERED_HEADSET,
         Constants.METADATA_DEVICE_TYPE,
+        Constants.METADATA_MAIN_ICON,
+        Constants.METADATA_UNTETHERED_LEFT_ICON,
+        Constants.METADATA_UNTETHERED_RIGHT_ICON,
+        Constants.METADATA_UNTETHERED_CASE_ICON,
         Constants.METADATA_MAIN_BATTERY,
         Constants.METADATA_MAIN_CHARGING,
         Constants.METADATA_UNTETHERED_LEFT_BATTERY,
@@ -50,7 +54,8 @@ internal object SettingsHooks {
                     val device = chain.thisObject as? BluetoothDevice ?: return@intercept original
                     val key = (chain.getArg(0) as? Int) ?: return@intercept original
                     if (key !in OVERRIDABLE_KEYS) return@intercept original
-                    val injected = BridgeClient.getMetadata(device.address, key)
+                    val safeName = runCatching { device.name }.getOrNull()
+                    val injected = BridgeClient.getMetadata(device.address, key, safeName)
                     injected ?: original
                 }
             module.log(Log.INFO, TAG, "Hooked $signature")

@@ -27,7 +27,7 @@ internal object BridgeClient {
         }.getOrNull()
     }
 
-    fun getMetadata(address: String, key: Int): ByteArray? {
+    fun getMetadata(address: String, key: Int, deviceName: String? = null): ByteArray? {
         val cacheKey = "${address}_$key"
         val now = SystemClock.elapsedRealtime()
         metadataCache[cacheKey]?.let { entry ->
@@ -35,7 +35,12 @@ internal object BridgeClient {
         }
 
         val app = currentApplication() ?: return null
-        val extras = Bundle().apply { putInt(BtHelperBridgeProvider.EXTRA_METADATA_KEY, key) }
+        val extras = Bundle().apply {
+            putInt(BtHelperBridgeProvider.EXTRA_METADATA_KEY, key)
+            if (!deviceName.isNullOrBlank()) {
+                putString(BtHelperBridgeProvider.EXTRA_DEVICE_NAME, deviceName)
+            }
+        }
         val result = runCatching {
             app.contentResolver.call(
                 BtHelperBridgeProvider.BRIDGE_URI,

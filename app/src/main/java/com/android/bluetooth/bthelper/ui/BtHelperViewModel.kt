@@ -23,6 +23,7 @@ import com.android.bluetooth.bthelper.data.PairedDeviceItem
 import com.android.bluetooth.bthelper.data.PodsLiveState
 import com.android.bluetooth.bthelper.getDeviceProtectedPrefs
 import com.android.bluetooth.bthelper.pods.PodsService
+import com.android.bluetooth.bthelper.utils.IconUriHelper
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -177,6 +178,20 @@ class BtHelperViewModel(application: Application) : AndroidViewModel(application
             .putBoolean(Constants.KEY_INJECT_METADATA, enabled)
             .apply()
         BtHelperStateStore.updatePreferences { it.copy(injectMetadata = enabled) }
+    }
+
+    fun setUseAirPodsProIcons(enabled: Boolean) {
+        appContext.getDeviceProtectedPrefs().edit()
+            .putBoolean(Constants.KEY_USE_AIRPODS_PRO_ICONS, enabled)
+            .apply()
+        BtHelperStateStore.updatePreferences { it.copy(useAirPodsProIcons = enabled) }
+        if (enabled) {
+            IconUriHelper.airPodsProIconMetadata(appContext)
+            _snackbarEvents.tryEmit("AirPods Pro icons enabled — reopen Device details in Settings to refresh.")
+        } else {
+            _snackbarEvents.tryEmit("Default earbud icons restored — reopen Device details in Settings to refresh.")
+        }
+        notifySliceChanged()
     }
 
     fun setAutoInjectSlice(enabled: Boolean) {

@@ -48,6 +48,10 @@
     <string name="settings_integration_section">Settings Integration</string>
     <string name="inject_metadata_title">Inject Battery &amp; Icon Metadata</string>
     <string name="inject_metadata_summary">Provide AirPods battery levels, charging flags, and images via BluetoothDevice metadata hooks.</string>
+    <string name="use_airpods_pro_icons_title">Use AirPods Pro Icons</string>
+    <string name="use_airpods_pro_icons_summary">Replace the default earbud icons in Bluetooth Device details with AirPods Pro images.</string>
+    <string name="icon_preview_default">Default icons</string>
+    <string name="icon_preview_airpods_pro">AirPods Pro icons</string>
     <string name="auto_inject_slice_title">Inject Bluetooth Details Slice</string>
     <string name="auto_inject_slice_summary">Display listening mode and ear detection controls inside AOSP Bluetooth details.</string>
 

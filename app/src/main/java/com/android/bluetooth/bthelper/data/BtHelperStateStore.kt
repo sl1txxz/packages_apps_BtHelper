@@ -1,6 +1,8 @@
 package com.android.bluetooth.bthelper.data
 
+import android.content.Context
 import com.android.bluetooth.bthelper.Constants
+import com.android.bluetooth.bthelper.utils.IconUriHelper
 import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -111,13 +113,34 @@ object BtHelperStateStore {
         )
     }
 
-    fun metadataSnapshotFor(address: String): Map<Int, ByteArray> {
-        if (!_preferences.value.injectMetadata) return emptyMap()
+    fun metadataSnapshotFor(
+        address: String,
+        context: Context? = null,
+        deviceName: String? = null,
+        selectedMac: String? = null,
+    ): Map<Int, ByteArray> {
+        val prefs = _preferences.value
         val state = _podsState.value
-        if (state.address.isEmpty() || !state.address.equals(address, ignoreCase = true)) {
+        val matchesStateAddress = state.address.isNotEmpty() && state.address.equals(address, ignoreCase = true)
+        val matchesSelectedMac = !selectedMac.isNullOrEmpty() && selectedMac.equals(address, ignoreCase = true)
+        val matchesAirPodsName = deviceName?.contains("airpods", ignoreCase = true) == true
+        val isTargetDevice = matchesStateAddress || matchesSelectedMac || matchesAirPodsName
+
+        if (!isTargetDevice) {
             return emptyMap()
         }
+
         val map = mutableMapOf<Int, ByteArray>()
+
+        // Return AirPods Pro icon overrides independently whenever the user enables the toggle
+        if (prefs.useAirPodsProIcons && context != null) {
+            map.putAll(IconUriHelper.airPodsProIconMetadata(context))
+        }
+
+        if (!prefs.injectMetadata || !matchesStateAddress) {
+            return map
+        }
+
         state.model?.let { model ->
             map[Constants.METADATA_MANUFACTURER_NAME] = model.manufacturer.toByteArray()
             map[Constants.METADATA_MODEL_NAME] = model.shortName.toByteArray()
@@ -132,23 +155,23 @@ object BtHelperStateStore {
             }
         } else {
             if (state.leftBattery in 0..100) {
-                map[Constants.METADATA_UNTETHERED_LEFT_BATTERY] = state.leftBattery.toString().toByteArray()
+                map[Constants.METADATA_UNTETHERED_LEFT_BATTERY] = state.leftBattery.toByteArrayOrEmpty()
                 map[Constants.METADATA_UNTETHERED_LEFT_CHARGING] = state.isLeftCharging.toString().uppercase().toByteArray()
             }
             if (state.rightBattery in 0..100) {
-                map[Constants.METADATA_UNTETHERED_RIGHT_BATTERY] = state.rightBattery.toString().toByteArray()
+                map[Constants.METADATA_UNTETHERED_RIGHT_BATTERY] = state.rightBattery.toByteArrayOrEmpty()
                 map[Constants.METADATA_UNTETHERED_RIGHT_CHARGING] = state.isRightCharging.toString().uppercase().toByteArray()
             }
             if (state.caseBattery in 0..100) {
-                map[Constants.METADATA_UNTETHERED_CASE_BATTERY] = state.caseBattery.toString().toByteArray()
+                map[Constants.METADATA_UNTETHERED_CASE_BATTERY] = state.caseBattery.toByteArrayOrEmpty()
                 map[Constants.METADATA_UNTETHERED_CASE_CHARGING] = state.isCaseCharging.toString().uppercase().toByteArray()
             }
             if (state.unifiedBattery in 0..100) {
-                map[Constants.METADATA_MAIN_BATTERY] = state.unifiedBattery.toString().toByteArray()
+                map[Constants.METADATA_MAIN_BATTERY] = state.unifiedBattery.toByteArrayOrEmpty()
                 map[Constants.METADATA_MAIN_CHARGING] = (state.isLeftCharging && state.isRightCharging).toString().uppercase().toByteArray()
             }
         }
-        if (_preferences.value.autoInjectSlice) {
+        if (prefs.autoInjectSlice) {
             val sliceUri = "content://${Constants.AUTHORITY_SLICE}${Constants.SLICE_BTHELPER}?${Constants.PARAM_MAC_ADDRESS}=$address"
             map[Constants.METADATA_ENHANCED_SETTINGS_UI_URI] = sliceUri.toByteArray()
         }
@@ -156,6 +179,8 @@ object BtHelperStateStore {
         map[Constants.METADATA_SOFTWARE_VERSION] = Constants.COMPANION_TYPE_NONE.toByteArray()
         return map
     }
+
+    private fun Int.toByteArrayOrEmpty(): ByteArray = toString().toByteArray()
 
     private fun defaultHookEntries(): List<HookEntry> = listOf(
         HookEntry(

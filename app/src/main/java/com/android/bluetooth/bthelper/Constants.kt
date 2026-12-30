@@ -56,6 +56,7 @@ object Constants {
     const val KEY_DEFAULT_LISTENING_MODE: String = "default_listening_mode"
     const val KEY_AUTO_INJECT_SLICE: String = "auto_inject_slice"
     const val KEY_INJECT_METADATA: String = "inject_metadata"
+    const val KEY_USE_AIRPODS_PRO_ICONS: String = "use_airpods_pro_icons"
     const val KEY_PACKET_LOGGING_ENABLED: String = "packet_logging_enabled"
     const val KEY_SELECTED_DEVICE_MAC: String = "selected_device_mac"
 

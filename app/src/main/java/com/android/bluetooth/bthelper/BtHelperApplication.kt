@@ -24,6 +24,7 @@ class BtHelperApplication : Application() {
                 disconnectWhenNotWearing = prefs.getBoolean(Constants.KEY_DISCONNECT_WHEN_NOT_WEARING, false),
                 defaultListeningMode = ListeningMode.fromCommandValue(modeValue),
                 injectMetadata = prefs.getBoolean(Constants.KEY_INJECT_METADATA, true),
+                useAirPodsProIcons = prefs.getBoolean(Constants.KEY_USE_AIRPODS_PRO_ICONS, false),
                 autoInjectSlice = prefs.getBoolean(Constants.KEY_AUTO_INJECT_SLICE, true),
                 packetLoggingEnabled = prefs.getBoolean(Constants.KEY_PACKET_LOGGING_ENABLED, true),
             )
